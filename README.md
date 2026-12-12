@@ -1,42 +1,39 @@
-TASK: Read-only check of the current branch. Do not change, create or
-delete any file. Do not switch branches. Do not commit, merge, pull or push.
+TASK: Read-only comparison of two folders. Do not change, create or delete
+any file in either folder. Do not switch branches, commit, pull, merge or
+push. The only file you may create is the report file named below.
 
-Repository folder: C:\dev\Rao_python\testrao
+FOLDER A: C:\dev\Rao_python\testrao
+FOLDER B: C:\dev\rao_prototype_gitlab
 
 STRICT DATA RULE
-Never open, list or read the folders input/, output/ or logs/, or any file
-inside them. If a git command shows paths inside these folders, report only
-the number of such paths per folder, never the file names.
+Never open, list or read input/, output/ or logs/ in either folder, or any
+file inside them. Skip them completely in the comparison.
 
-CHECKS (report the result of each)
-1. Current branch name (git branch --show-current).
-2. Uncommitted changes: git status --porcelain. Report every modified,
-   deleted or untracked path (except input/, output/, logs/: count only).
-3. Run git fetch origin (this only downloads remote information).
-4. Commits on this branch that are not in main, and the reverse:
-   git rev-list --left-right --count main...HEAD
+PART 1 - STATE OF FOLDER B (git commands run inside folder B)
+1. Current branch (git branch --show-current).
+2. git status --porcelain: report every path (skip input/, output/, logs/).
+3. git fetch origin, then git rev-list --left-right --count HEAD...origin/main
    Report both numbers.
-5. Same comparison against the remote main:
-   git rev-list --left-right --count origin/main...HEAD
-   Report both numbers.
-6. Is this branch fully merged into origin/main?
-   git branch -r --contains HEAD
-   Report whether origin/main is in the list.
-7. Content check (covers squash merges): 
-   git diff --stat origin/main HEAD
-   Report the summary line and the list of files that differ (paths only,
-   except input/, output/, logs/: count only). Empty output means the
-   branch content is already in origin/main.
-8. Does the branch exist on the remote, and is it pushed?
-   git rev-list --left-right --count origin/feature/library-license-inventory...HEAD
-   If the remote branch does not exist, say so.
-9. Local main compared with origin/main:
-   git rev-list --left-right --count main...origin/main
-   Report both numbers.
-10. The last 5 commits of this branch: git log -5 --oneline.
-11. The last 5 commits of origin/main: git log -5 --oneline origin/main.
+4. git log -1 --oneline (hash and subject).
 
-REPORT
-A numbered list 1-11, one short line each. Then one line:
-"Branch content already in origin/main: yes / no".
+PART 2 - FILE COMPARISON A vs B
+Write a small Python script, saved OUTSIDE both folders at
+C:\dev\compare_folders.py, and run it with any available Python. It must:
+- Walk both folders recursively.
+- Skip these folders everywhere: .git, .venv, venv, input, output, logs,
+  __pycache__, .pytest_cache, .mypy_cache, tmp, .tmp, node_modules.
+- Compare files by relative path. For each file present in both, compare
+  the content after converting CRLF to LF (so line-ending differences do
+  not count). Do not print file content.
+- Write the report to C:\dev\compare_report.txt with three sections:
+  a) ONLY IN A: relative path and size in bytes
+  b) ONLY IN B: relative path and size in bytes
+  c) DIFFERENT CONTENT: relative path, line count in A, line count in B
+  and a count line at the top of each section.
+
+PART 3 - REPORT IN CHAT
+- Items 1-4 from Part 1, one line each.
+- The three counts from Part 2.
+- The full lists a), b), c) if each has at most 40 entries; otherwise the
+  first 40 entries and the count of the rest, grouped by top-level folder.
 No proposals, no fixes.
