@@ -1,20 +1,38 @@
-Decision on item J: keep the current behaviour. A missing key raising
-ConfigKeyError is intentional (Decision 19). Make no change for J; report
-it as "kept, intentional".
+Decisions:
 
-Decision on item H, stop-reason field: before changing anything for H,
-report the discrepancy you found (which document says what, and what the
-current output schema has). Then use this rule:
-- Record "nx_refresh_empty" in the same in-memory field where the loop
-  already records its other stop or revert reasons.
-- Write it to output files only where those other reasons are written
-  today. Do not add new columns or new output files.
-- If the other reasons are written to the log only, write this one to the
-  log only.
-Do not change the document that is out of date; only report it.
+1. settings.json: report its full path, whether it was tracked by git,
+   and whether it existed before this task. If it was tracked or existed
+   before, restore it (git checkout or from the recycle bin) and report.
 
-Item H3 (dc) stays unchanged, as stated in the task.
+2. Item A - authorized:
+   - Change the three stage scripts so they exit with code 1 whenever
+     they report a failure or a difference, 0 otherwise.
+   - Change the test in tests\test_rao_golden_compare.py that expects a
+     successful exit when differences exist: it must now expect exit
+     code 1. Report the old and new assertion.
+   - Rule R4 is narrowed: the scripts under tests\tools\golden\ may be
+     changed for this item. Golden data (baseline zip files, fingerprint
+     files, expected outputs) must still never be changed.
+   - Before changing, check every caller of these three scripts (other
+     scripts, tests, docs). If any caller relies on exit code 0 when
+     differences exist, STOP and report.
+   - Fail-first test with a synthetic difference and a synthetic failing
+     stage, in a temporary folder.
 
-Now continue the task: finish the STEP 2 status check for A-C and E-G,
-update C:\dev\gate_runs\step0_status.txt, then do STEP 3 to STEP 6 for all
-items that are PARTLY or OPEN (except J). All rules R1-R10 still apply.
+3. Item B - authorized:
+   - Change tests\test_rao_fixture_cli.py so it never touches input\,
+     output\ or logs\: give the CLI explicit paths inside the pytest
+     tmp_path, with source files from tests\fixtures. Do not change the
+     CLI's default paths. If the CLI has no way to pass a path, add a
+     minimal optional parameter (default = current behaviour) and report.
+   - Fix the remaining raw zip comparison to compare member names and
+     content.
+
+4. Item E - narrowed:
+   - Fix only the 2 object-identity checks and the 1 determinism check.
+   - Do NOT change the 51 NaN checks (x != x). List them by file and line
+     count in C:\dev\gate_runs\step0_status.txt as "kept, correct NaN
+     idiom".
+
+Continue with STEP 3 to STEP 6 for items A-I and K (J kept). All other
+rules stay as they are.
