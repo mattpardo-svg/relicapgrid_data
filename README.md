@@ -26,8 +26,12 @@ FIXES
    reference matrix, read_header, build_lf_initial, the static PATL
    duration, milp_flows._value, the run_profile RSS sampler, the
    sensitivity table lookup, branch_types. Report a table: message,
-   count before, level/handling after. Adjust the tests that assert these
-   warnings accordingly.
+   count before, level/handling after. Adjust the new tests that assert
+   these warnings accordingly.
+   The existing test
+   tests\test_rao_run_profile.py::test_without_psutil_the_time_is_logged_with_one_warning
+   fails now (4 warnings instead of 1) because of the new RSS sampler
+   warning. Fix the code so this test passes UNCHANGED; do not edit it.
 4. The empty-refresh warning written by apply_solution_and_refresh must
    not say "AC LOOP" when called from the single pass. Use the smallest
    change.
@@ -43,7 +47,8 @@ FIXES
    describes the empty-refresh revert.
 
 THEN
-- Re-run the targeted test files of every touched module.
+- Re-run the targeted test files of every touched module, including
+  tests\test_rao_run_profile.py.
 - Write the delta (only these fixes) to C:\dev\gate_runs\step0_fix_diff.txt:
     git diff > C:\dev\gate_runs\step0_fix_diff.txt
 - Write git diff --stat (delta) to C:\dev\gate_runs\step0_fix_stat.txt
