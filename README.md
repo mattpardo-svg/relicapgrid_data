@@ -1,1 +1,1 @@
-.venv\Scripts\python.exe -c "import hashlib;[print(p, hashlib.sha1(open(p,'rb').read().replace(b'\r\n',b'\n').rstrip(b'\n')).hexdigest()[:10]) for p in ['src/rao/rao_inputs.py','tests/test_rao_rao_inputs.py','docs/CHANGELOG.md','docs/DECISIONS.md']]"
+
