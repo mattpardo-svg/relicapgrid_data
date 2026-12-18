@@ -1,47 +1,36 @@
-Plan approved with two changes. Apply them, update the plan items they
-affect (2, 3, 5, 7, 9), write the updated parts in chat, then stop. Do not
-change any file yet.
+Plan approved, including the updated parts. Implement phase 2.
 
-Change 1 - temporary accessors are not part of the port.
-InputSource contains only format-neutral methods. The temporary
-*_for_deferred_reads accessors (operators, Organisation path, network
-directory, pooled profiles, profile files, machine-unit map, TapChanger
-map) exist only on CgmesNcpInputSource, each with the comment "used until
-step 3b". main() may call them because it constructs the concrete adapter.
-Test b) checks only the InputSource methods; add a check that no
-*_for_deferred_reads name appears in input_port.py.
+Clarification: if today's loop fills rd_list_by_tso (or any other
+per-TSO structure main() uses later), the loop method returns it in
+ElementsAndActions and main() binds that exact object. If main() only
+initializes it and fills it elsewhere, keep it in main(). Report which
+case applies.
 
-Change 2 - no file paths, file groups or per-TSO NCP file loops in the
-port. A second input format has one action file, not per-TSO NCP files,
-and must be able to implement the same port.
-- The per-TSO file loop of today's run_pipeline.py:1085-1144 (headings,
-  assessed elements with the PATL exclusion, contingencies, unsupported
-  SIS warnings, topology notes, PSTs, RD units and bids, CT actions and
-  bids, HVDC units and groups, ct_file_labels updates and list
-  extension) moves into ONE adapter method, for example
-  read_elements_and_actions(...). Inside it, the order of files, parse
-  calls, headings, log lines and list extensions is exactly today's.
-- main() passes what the loop needs from the calculation: the enable
-  flags (or ra_types), the timestamp, ae_contingency_combination, the
-  default bid price, warn_countertrade and the calculation-owned network
-  dicts (tap_changer_dict, generating_unit_dict, generators_by_unit,
-  branch ids). The enable conditions keep today's behaviour exactly.
-- It returns a small frozen result object with the per-type lists
-  (assessed elements, contingencies, PSTs, RD units, bids, CT actions,
-  CT bids, HVDC units, HVDC groups) and ct_file_labels. The lists are the
-  same objects that main() then mutates in place.
-- extract_and_classify_actions returns no FileGroups or paths to the
-  port caller. It returns only what the calculation uses (TSO names,
-  Organisation-file presence). The file groups stay inside the adapter;
-  main() reaches them for the 3b reads only through the temporary
-  adapter-only accessors.
-- Port method parameters contain no NCP file paths. Zip paths for
-  load_network and the NCP extraction method stay allowed until the
-  input-format switch step (decision 225).
-- Before moving the loop, confirm that nothing calculation-owned happens
-  inside it. If something does, stop and report.
+Order of work:
+1. Write the new tests first. Run them and show that they fail for the
+   expected reason (missing module, class or method).
+2. Add src/rao/input_port.py (InputSource, ElementsAndActions) and
+   src/rao/input_adapters/__init__.py and cgmes_ncp.py.
+3. Rewire main() as planned. Do not change any existing test.
+4. Run the new tests and the existing tests that touch the moved code
+   (at least: graph_cache, ncp_loader, ncp_pools, output_folder,
+   text_encoding, run_time, ct_pipeline, ac_convergence_loop,
+   run_pipeline_end_to_end, exception_logging, resource_lifecycle,
+   frozen_imports). Do not run the full suite or the golden gate.
+5. docs/DECISIONS.md: add decision 225 under the "Input model" heading
+   (what was agreed, the transitional exceptions: zip discovery and zip
+   paths in main() until the input-format switch, adapter-only
+   accessors until step 3b). docs/CHANGELOG.md: short entry at the top,
+   same style as the previous entry. Update the coverage document only
+   where the plan said.
+6. git diff --check must print nothing.
 
-Tests: replace the per-type read_* adapter tests with one test that
-compares the result of the loop method with the direct parser calls on
-the fixtures, type by type. Keep the log-record order test and the
-pipeline order test; extend the order test to the moved loop.
+Do not commit. When done, write in chat:
+- fail-first evidence (test names and failure reasons);
+- the result of step 4 (passed/failed counts per file);
+- git diff --stat;
+- the full text of src/rao/input_port.py;
+- the InputSource method list as implemented;
+- the rd_list_by_tso answer;
+- any deviation from the plan, with the reason.
+Then stop.
